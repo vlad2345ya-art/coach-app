@@ -1,995 +1,141 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Тренер в кармане</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <style>
-    :root {
-      --bg: #0B0D12;
-      --card: #151A24;
-      --card-2: #1D2433;
-      --text: #FFFFFF;
-      --muted: #8A93A6;
-      --accent: #00D1FF;
-      --accent-2: #7B61FF;
-      --danger: #FF4D6D;
-      --border: #2A3244;
-      --radius: 18px;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    body {
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      padding: 16px 16px 100px;
-      min-height: 100vh;
-      background-image: radial-gradient(circle at top right, rgba(123,97,255,0.12), transparent 45%),
-                        radial-gradient(circle at bottom left, rgba(0,209,255,0.10), transparent 45%);
-    }
-    .hidden { display: none !important; }
-    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
-    .header h1 { font-size: 24px; font-weight: 800; }
-    .subtitle { color: var(--muted); font-size: 14px; margin-bottom: 16px; }
-    .card {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: 16px; margin-bottom: 12px;
-      box-shadow: 0 6px 20px rgba(0,0,0,0.25);
-    }
-    .section-title { font-size: 16px; font-weight: 700; margin: 18px 0 10px; }
-    .input {
-      width: 100%; background: var(--card-2); border: 1px solid var(--border);
-      color: var(--text); border-radius: 14px; padding: 11px 12px;
-      font-size: 14px; margin-bottom: 8px; outline: none;
-    }
-    .input::placeholder { color: var(--muted); }
-    .btn {
-      background: linear-gradient(90deg, var(--accent), var(--accent-2));
-      color: #061018; border: none; border-radius: 16px; padding: 14px 16px;
-      font-weight: 800; font-size: 15px; width: 100%; cursor: pointer;
-      box-shadow: 0 4px 18px rgba(0,209,255,0.25);
-    }
-    .btn.secondary { background: var(--card-2); color: var(--text); box-shadow: none; }
-    .btn.danger { background: var(--danger); color: #fff; }
-    .btn-small { padding: 8px 12px; width: auto; font-size: 13px; border-radius: 10px; }
-    .row { display: flex; justify-content: space-between; align-items: center; }
-    .muted { color: var(--muted); font-size: 13px; }
-    .pill { background: rgba(0,209,255,0.16); color: var(--accent); font-size: 12px; padding: 4px 10px; border-radius: 999px; font-weight: 700; }
-    .pill.blue { background: rgba(123,97,255,0.18); color: #B3A6FF; }
-    .pill.code { background: rgba(123,97,255,0.22); color: #D4C8FF; font-family: monospace; letter-spacing: 1px; }
-
-    #view-auth .logo {
-      text-align: center; font-size: 32px; font-weight: 900; margin-top: 40px;
-      background: linear-gradient(90deg, var(--accent), var(--accent-2));
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-    }
-    #view-auth .tagline { text-align: center; color: var(--muted); margin: 8px 24px 24px; font-size: 15px; }
-    .role-card {
-      display: flex; gap: 12px; align-items: center;
-      background: var(--card-2); border: 2px solid var(--border); border-radius: 16px;
-      padding: 14px; margin-bottom: 12px; cursor: pointer;
-    }
-    .role-card.selected { border-color: var(--accent); background: rgba(0,209,255,0.08); }
-    .role-icon {
-      width: 44px; height: 44px; border-radius: 12px; background: var(--card);
-      display: flex; align-items: center; justify-content: center; font-size: 22px;
-    }
-    .role-card.selected .role-icon {
-      background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #061018;
-    }
-    .role-title { font-weight: 700; font-size: 16px; }
-    .role-desc { color: var(--muted); font-size: 13px; }
-
-    .badge {
-      background: linear-gradient(160deg, #151A24 0%, #0B0D12 100%);
-      color: #fff; border-radius: 22px; padding: 18px; text-align: center;
-      margin-bottom: 14px; border: 1px solid rgba(0,209,255,0.35);
-      box-shadow: 0 0 24px rgba(0,209,255,0.12), inset 0 0 20px rgba(123,97,255,0.08);
-    }
-    .badge-top { display: flex; justify-content: space-between; font-size: 11px; letter-spacing: 2px; color: var(--muted); }
-    .badge-avatar {
-      width: 84px; height: 84px; border-radius: 50%;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      margin: 14px auto 8px; display: flex; align-items: center; justify-content: center;
-      font-size: 34px; color: #061018; font-weight: 900;
-    }
-    .badge-name { font-size: 20px; font-weight: 800; text-transform: uppercase; }
-    .badge-meta { font-size: 13px; color: var(--muted); margin: 4px 0 10px; }
-    .badge-specs { font-size: 13px; line-height: 1.5; color: #C9D3E6; padding: 0 6px; }
-    .badge-bottom { margin-top: 14px; font-weight: 800; letter-spacing: 4px; font-size: 13px; color: var(--accent); }
-
-    .bottom-nav {
-      position: fixed; bottom: 0; left: 0; right: 0;
-      background: rgba(11,13,18,0.95); backdrop-filter: blur(12px);
-      border-top: 1px solid var(--border);
-      display: flex; justify-content: space-around;
-      padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
-      z-index: 10;
-    }
-    .nav-item {
-      color: var(--muted); font-size: 11px; text-align: center;
-      display: flex; flex-direction: column; align-items: center; gap: 3px;
-      background: none; border: none; cursor: pointer; padding: 4px 8px;
-      border-radius: 12px;
-    }
-    .nav-item.active { color: var(--accent); background: rgba(0,209,255,0.10); font-weight: 700; }
-    .nav-item span:first-child { font-size: 19px; }
-
-    .list-row {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 10px 0; border-bottom: 1px solid var(--border);
-      cursor: pointer;
-    }
-    .list-row:last-child { border-bottom: none; }
-    .back-btn { background: none; border: none; color: var(--accent); font-size: 15px; margin-bottom: 12px; cursor: pointer; font-weight: 600; }
-
-    .chip-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
-    .chip {
-      padding: 8px 12px; border-radius: 999px; background: var(--card-2);
-      border: 1px solid var(--border); font-size: 13px; cursor: pointer;
-    }
-    .chip.active { border-color: var(--accent); background: rgba(0,209,255,0.12); color: var(--accent); font-weight: 700; }
-
-    .ex-block {
-      border-bottom: 1px solid var(--border);
-      padding: 12px 0;
-    }
-    .ex-block:last-child { border-bottom: none; }
-    .ex-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-    .set-row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
-    .set-row .input { margin-bottom: 0; padding: 8px 10px; font-size: 13px; }
-    .set-del {
-      background: rgba(255,77,109,0.15); color: var(--danger); border: none;
-      border-radius: 10px; padding: 8px 10px; font-size: 14px; cursor: pointer;
-    }
-
-    .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.6);
-      display: flex; align-items: flex-end; justify-content: center;
-      z-index: 50;
-    }
-    .modal-sheet {
-      background: var(--card); width: 100%; max-height: 85vh; overflow-y: auto;
-      border-radius: 22px 22px 0 0; padding: 18px;
-      border-top: 1px solid var(--border);
-    }
-    .modal-title { font-size: 18px; font-weight: 800; margin-bottom: 12px; }
-    .check-circle {
-      width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--border);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 13px; font-weight: 800; color: transparent; flex-shrink: 0;
-    }
-    .check-circle.on { background: var(--accent); border-color: var(--accent); color: #061018; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#10131b">
+<title>Тренер в кармане — V2</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#10131b;--panel:#191e2a;--panel2:#222938;--line:#30394b;--text:#f4f6fb;--muted:#9aa5b8;--accent:#56e0c0;--purple:#9c86ff;--red:#ff7185;--yellow:#f5c76b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding-bottom:86px}
+header{position:sticky;top:0;z-index:5;background:rgba(16,19,27,.94);backdrop-filter:blur(14px);padding:16px 16px 12px;border-bottom:1px solid #ffffff0d}
+h1{font-size:21px;margin:0;font-weight:800}header small{color:var(--muted)}main{max-width:760px;margin:auto;padding:14px}
+nav{position:fixed;z-index:10;bottom:0;left:0;right:0;background:#171c27f5;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:7px 4px calc(7px + env(safe-area-inset-bottom))}
+nav button{border:0;background:none;color:var(--muted);font-size:10px;padding:5px 1px;display:flex;flex-direction:column;align-items:center;gap:4px}nav button b{font-size:19px;font-weight:500}nav button.active{color:var(--accent)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:14px;margin:0 0 12px}
+.row{display:flex;align-items:center;gap:9px}.between{justify-content:space-between}.wrap{flex-wrap:wrap}.muted{color:var(--muted)}.small{font-size:12px}.big{font-size:25px;font-weight:800}.section{font-size:17px;font-weight:800;margin:20px 2px 10px}.pill{display:inline-block;background:#263448;color:var(--accent);border-radius:20px;padding:5px 9px;font-size:11px}
+button,.btn{border:0;border-radius:12px;padding:11px 13px;background:var(--accent);color:#10201e;font-weight:750;font-size:14px;cursor:pointer}.btn.secondary,button.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}button.danger{background:#442633;color:#ff9aab}button.ghost{background:transparent;color:var(--muted);padding:7px}
+input,select,textarea{width:100%;background:#111722;color:var(--text);border:1px solid var(--line);border-radius:11px;padding:11px;font:inherit;outline:none}textarea{min-height:76px;resize:vertical}label{display:block;color:var(--muted);font-size:12px;margin:10px 0 5px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.actions button{flex:1}.item{padding:12px 0;border-bottom:1px solid var(--line)}.item:last-child{border-bottom:0}.avatar{width:40px;height:40px;border-radius:13px;background:linear-gradient(135deg,#2a665e,#40336d);display:grid;place-items:center;font-weight:800}.empty{text-align:center;color:var(--muted);padding:28px 12px}.hidden{display:none!important}.metric{background:var(--panel2);padding:12px;border-radius:13px}.metric strong{font-size:20px;display:block}.search{margin-bottom:10px}.tag{font-size:11px;color:var(--muted);margin-top:3px}.setrow{display:grid;grid-template-columns:32px 1fr 1fr 34px;gap:6px;align-items:center;margin:6px 0}.setrow input{padding:8px;text-align:center}.exercise{background:#111722;border-radius:12px;padding:11px;margin:8px 0}.exercise h4{margin:0 0 6px}.topline{display:flex;justify-content:space-between;align-items:center;gap:8px}.notice{background:#2b2b20;border:1px solid #5b512e;color:#f6d98d;border-radius:12px;padding:11px;font-size:12px;margin-bottom:12px}
+</style>
 </head>
 <body>
-
-  <!-- ЭКРАН ВХОДА -->
-  <div id="view-auth">
-    <div class="logo">Тренер в кармане</div>
-    <div class="tagline">Тренировки, программы и прогресс — в одном месте с твоим тренером</div>
-    <div class="card">
-      <div class="section-title" style="margin-top:0;">Кто вы?</div>
-      <div class="role-card" id="role-trainer" onclick="selectRole('trainer')">
-        <div class="role-icon">🧑‍🏫</div>
-        <div>
-          <div class="role-title">Тренер</div>
-          <div class="role-desc">Веду клиентов, составляю программы и проверяю тренировки</div>
-        </div>
-      </div>
-      <div class="role-card" id="role-client" onclick="selectRole('client')">
-        <div class="role-icon">🏋️</div>
-        <div>
-          <div class="role-title">Клиент</div>
-          <div class="role-desc">Выполняю программу, отмечаю подходы, веду замеры</div>
-        </div>
-      </div>
-      <button class="btn" onclick="continueAuth()">Дальше</button>
-    </div>
-  </div>
-
-  <!-- ВВОД КОДА КЛИЕНТОМ -->
-  <div id="view-client-code" class="hidden">
-    <button class="back-btn" onclick="showAuth()">← Назад</button>
-    <h1 style="font-size:24px; margin-bottom:8px;">Вход для клиента</h1>
-    <div class="subtitle">Введите 6-значный код, который вам передал тренер</div>
-    <div class="card">
-      <input class="input" id="invite-code-input" type="tel" maxlength="6" placeholder="482913" style="text-align:center; font-size:22px; letter-spacing:4px; font-family:monospace;" />
-      <button class="btn" onclick="loginByCode()">Войти</button>
-    </div>
-  </div>
-
-  <!-- ОСНОВНОЕ ПРИЛОЖЕНИЕ (ТРЕНЕР) -->
-  <div id="view-app" class="hidden">
-    <div id="tab-clients">
-      <div class="header"><h1>Клиенты</h1><div class="muted" id="clients-count">0</div></div>
-      <div class="subtitle">Мои подопечные</div>
-      <div class="card" style="padding:10px;">
-        <input class="input" id="client-search" placeholder="Поиск по имени" oninput="renderClients()" style="margin-bottom:0;" />
-      </div>
-      <div class="card">
-        <div class="row" style="margin-bottom:10px;">
-          <strong>Список клиентов</strong>
-          <button class="btn btn-small" onclick="openAddClient()">+ Добавить</button>
-        </div>
-        <div id="clients-list"></div>
-      </div>
-    </div>
-
-    <div id="tab-calendar" class="hidden">
-      <div class="header"><h1>Календарь</h1></div>
-      <div class="subtitle">Тренировки и расписание</div>
-      <div class="card"><div class="muted">Календарь подключим на следующем этапе.</div></div>
-    </div>
-
-    <div id="tab-templates" class="hidden">
-      <div class="header"><h1>Шаблоны</h1></div>
-      <div class="subtitle">Быстрое создание программ</div>
-      <div class="card">
-        <div class="muted" style="margin-bottom:10px;">Шаблонов пока нет.</div>
-        <button class="btn" onclick="alert('Создание шаблонов — на следующем этапе')">+ Собрать шаблон</button>
-      </div>
-    </div>
-
-    <div id="tab-base" class="hidden">
-      <div class="header"><h1>База</h1></div>
-      <div class="subtitle">Упражнения</div>
-      <div class="chip-row">
-        <div class="chip active" id="base-tab-my" onclick="switchBaseTab('my')">Мои</div>
-        <div class="chip" id="base-tab-all" onclick="switchBaseTab('all')">Общая база</div>
-      </div>
-      <input class="input" id="base-search" placeholder="Поиск упражнений" oninput="renderBase()" />
-      <div class="card" style="padding:12px;">
-        <input class="input" id="base-ex-name" placeholder="Название упражнения" style="margin-bottom:8px;" />
-        <input class="input" id="base-ex-group" placeholder="Группа мышц (например, Грудь)" style="margin-bottom:8px;" />
-        <button class="btn btn-small" onclick="addBaseExercise()">+ Своё упражнение</button>
-      </div>
-      <div class="card" id="base-list"></div>
-    </div>
-
-    <div id="tab-profile" class="hidden">
-      <div class="header">
-        <h1>Профиль</h1>
-        <button class="btn btn-small secondary" onclick="openEditProfile()">✏️ Править</button>
-      </div>
-      <div class="subtitle">Карточка тренера</div>
-      <div class="badge">
-        <div class="badge-top"><span>ТРЕНЕР В КАРМАНЕ</span><span>2026</span></div>
-        <div class="badge-avatar" id="badge-avatar">В</div>
-        <div class="badge-name" id="badge-name">КУЗЬМИН ВЛАДИСЛАВ</div>
-        <div class="badge-meta" id="badge-meta">4 года опыта · 0 клиентов</div>
-        <div class="badge-specs" id="badge-specs">набор массы · похудение · ОФП</div>
-        <div class="badge-bottom">ТРЕНЕР</div>
-      </div>
-      <div class="card" id="profile-info"></div>
-      <div class="section-title">Связь с клиентами</div>
-      <div class="card" id="profile-contacts"></div>
-      <button class="btn secondary" style="margin-top:10px;" onclick="resetApp()">Выйти / Сменить роль</button>
-    </div>
-
-    <div class="bottom-nav">
-      <button class="nav-item active" id="nav-clients" onclick="switchTab('clients')"><span>👥</span><span>Клиенты</span></button>
-      <button class="nav-item" id="nav-calendar" onclick="switchTab('calendar')"><span>📅</span><span>Календарь</span></button>
-      <button class="nav-item" id="nav-templates" onclick="switchTab('templates')"><span>🧩</span><span>Шаблоны</span></button>
-      <button class="nav-item" id="nav-base" onclick="switchTab('base')"><span>📚</span><span>База</span></button>
-      <button class="nav-item" id="nav-profile" onclick="switchTab('profile')"><span>👤</span><span>Профиль</span></button>
-    </div>
-  </div>
-
-  <!-- КАРТОЧКА КЛИЕНТА (ТРЕНЕР) -->
-  <div id="view-client-card" class="hidden">
-    <button class="back-btn" onclick="closeClientCard()">← Назад</button>
-    <h1 id="cc-title" style="font-size:22px; margin-bottom:4px;"></h1>
-    <div class="subtitle" id="cc-goal"></div>
-
-    <div class="card" style="text-align:center;">
-      <div class="muted" style="margin-bottom:6px;">Код приглашения для клиента</div>
-      <div id="cc-code" class="pill code" style="font-size:22px; padding:8px 18px;">------</div>
-    </div>
-
-    <div class="section-title">Программы</div>
-    <div class="card">
-      <div id="cc-programs-list"></div>
-      <button class="btn btn-small" style="margin-top:10px;" onclick="openNewProgram()">+ Новая программа</button>
-    </div>
-
-    <button class="btn danger" style="margin-top:10px;" onclick="deleteClient()">Удалить клиента</button>
-  </div>
-
-  <!-- НОВАЯ ПРОГРАММА -->
-  <div id="view-new-program" class="hidden">
-    <button class="back-btn" onclick="closeNewProgram()">← Назад</button>
-    <h1 style="font-size:22px; margin-bottom:12px;">Новая программа</h1>
-
-    <div class="card">
-      <input class="input" id="prog-name" placeholder="Название программы (например, Тренировка А)" />
-
-      <div class="section-title" style="margin-top:6px;">Уровень</div>
-      <div class="chip-row" id="prog-level-chips">
-        <div class="chip active" onclick="pickChip(this,'prog-level')" data-val="Новичок">Новичок</div>
-        <div class="chip" onclick="pickChip(this,'prog-level')" data-val="Средний">Средний</div>
-        <div class="chip" onclick="pickChip(this,'prog-level')" data-val="Продвинутый">Продвинутый</div>
-      </div>
-
-      <div class="section-title" style="margin-top:6px;">Цель</div>
-      <div class="chip-row" id="prog-goal-chips">
-        <div class="chip active" onclick="pickChip(this,'prog-goal')" data-val="Набор массы">Набор массы</div>
-        <div class="chip" onclick="pickChip(this,'prog-goal')" data-val="Сила">Сила</div>
-        <div class="chip" onclick="pickChip(this,'prog-goal')" data-val="Жиросжигание">Жиросжигание</div>
-        <div class="chip" onclick="pickChip(this,'prog-goal')" data-val="Поддержание">Поддержание</div>
-      </div>
-
-      <div class="section-title" style="margin-top:6px;">Где занимаются</div>
-      <div class="chip-row" id="prog-place-chips">
-        <div class="chip active" onclick="pickChip(this,'prog-place')" data-val="Зал">Зал</div>
-        <div class="chip" onclick="pickChip(this,'prog-place')" data-val="Дом">Дом</div>
-        <div class="chip" onclick="pickChip(this,'prog-place')" data-val="Улица">Улица</div>
-      </div>
-
-      <div class="section-title" style="margin-top:6px;">Длительность</div>
-      <div class="chip-row" id="prog-dur-chips">
-        <div class="chip" onclick="pickChip(this,'prog-dur')" data-val="30–45">30–45</div>
-        <div class="chip active" onclick="pickChip(this,'prog-dur')" data-val="45–60">45–60</div>
-        <div class="chip" onclick="pickChip(this,'prog-dur')" data-val="60–75">60–75</div>
-        <div class="chip" onclick="pickChip(this,'prog-dur')" data-val="75+">75+</div>
-      </div>
-
-      <div class="section-title" style="margin-top:6px;">Тяжесть программы (1–5)</div>
-      <div class="chip-row" id="prog-heavy-chips">
-        <div class="chip" onclick="pickChip(this,'prog-heavy')" data-val="1">1</div>
-        <div class="chip" onclick="pickChip(this,'prog-heavy')" data-val="2">2</div>
-        <div class="chip" onclick="pickChip(this,'prog-heavy')" data-val="3">3</div>
-        <div class="chip" onclick="pickChip(this,'prog-heavy')" data-val="4">4</div>
-        <div class="chip" onclick="pickChip(this,'prog-heavy')" data-val="5">5</div>
-      </div>
-    </div>
-
-    <button class="btn" onclick="saveNewProgram()">Создать программу</button>
-  </div>
-
-  <!-- ПРОСМОТР ПРОГРАММЫ -->
-  <div id="view-program" class="hidden">
-    <button class="back-btn" onclick="closeProgram()">← Назад</button>
-    <h1 id="prog-title" style="font-size:22px; margin-bottom:4px;"></h1>
-    <div class="subtitle" id="prog-meta"></div>
-
-    <div id="prog-days"></div>
-
-    <button class="btn secondary" onclick="addProgramDay()">+ Добавить день</button>
-  </div>
-
-  <!-- ДОБАВЛЕНИЕ КЛИЕНТА -->
-  <div id="view-add-client" class="hidden">
-    <button class="back-btn" onclick="closeAddClient()">← Назад</button>
-    <h1 style="font-size:22px; margin-bottom:12px;">Новый клиент</h1>
-    <div class="card">
-      <input class="input" id="new-client-name" placeholder="Имя клиента" />
-      <input class="input" id="new-client-goal" placeholder="Цель (Похудение / Сила / Масса)" />
-      <button class="btn" onclick="saveNewClient()">Сохранить клиента</button>
-    </div>
-  </div>
-
-  <!-- РЕДАКТИРОВАНИЕ ПРОФИЛЯ -->
-  <div id="view-edit-profile" class="hidden">
-    <button class="back-btn" onclick="closeEditProfile()">← Назад</button>
-    <h1 style="font-size:22px; margin-bottom:12px;">Редактировать профиль</h1>
-    <div class="card">
-      <input class="input" id="edit-name" placeholder="Имя и фамилия" />
-      <input class="input" id="edit-exp" type="number" placeholder="Опыт (лет)" />
-      <input class="input" id="edit-specs" placeholder="Специализации" />
-      <input class="input" id="edit-tg" placeholder="Telegram" />
-      <input class="input" id="edit-wa" placeholder="WhatsApp" />
-      <button class="btn" onclick="saveProfile()">Сохранить</button>
-    </div>
-  </div>
-
-  <!-- КАБИНЕТ КЛИЕНТА -->
-  <div id="view-client" class="hidden">
-    <div class="header">
-      <h1>Моя тренировка</h1>
-      <button class="btn btn-small secondary" onclick="resetApp()">Выйти</button>
-    </div>
-    <div class="subtitle" id="client-hello">Привет!</div>
-
-    <div id="client-today-box"></div>
-
-    <div class="section-title">История тренировок</div>
-    <div class="card" id="client-history"></div>
-  </div>
-
-  <!-- МОДАЛКА ВЫБОРА УПРАЖНЕНИЙ -->
-  <div id="modal-ex-picker" class="modal-backdrop hidden">
-    <div class="modal-sheet">
-      <div class="modal-title">Добавить в день</div>
-      <div class="chip-row">
-        <div class="chip active" id="picker-tab-my" onclick="switchPickerTab('my')">Мои</div>
-        <div class="chip" id="picker-tab-all" onclick="switchPickerTab('all')">Общая база</div>
-      </div>
-      <input class="input" id="picker-search" placeholder="Поиск по имени" oninput="renderPicker()" />
-      <div id="picker-list"></div>
-      <div class="row" style="margin-top:12px; gap:10px;">
-        <button class="btn secondary" onclick="closeExPicker()">Отмена</button>
-        <button class="btn" id="picker-add-btn" onclick="confirmAddExercises()">Добавить</button>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    const tg = window.Telegram.WebApp;
-    tg.ready();
-    tg.expand();
-
-    const STORAGE_KEY = 'coach_app_data_v7';
-
-    let state = {
-      role: null,
-      profile: {
-        name: 'Кузьмин Владислав',
-        exp: 4,
-        specs: 'набор мышечной массы, похудение и жиросжигание, рекомпозиция тела, ОФП',
-        tg: '@kuzmin05',
-        wa: '79385232990'
-      },
-      clients: [],
-      myBase: [],
-      commonBase: [
-        { name: 'Присед со штангой', group: 'Квадрицепс' },
-        { name: 'Жим лёжа', group: 'Грудь' },
-        { name: 'Становая тяга', group: 'Спина' },
-        { name: 'Подтягивания', group: 'Широчайшие' },
-        { name: 'Жим штанги лёжа', group: 'Грудь' },
-        { name: 'Тяга верхнего блока к груди', group: 'Широчайшие' },
-        { name: 'Жим ногами поочерёдно', group: 'Квадрицепс' },
-        { name: 'Жим гантелей на наклонной скамье', group: 'Грудь' },
-        { name: 'Разведение гантелей в стороны', group: 'Плечи' },
-        { name: 'Скручивания', group: 'Пресс' }
-      ],
-      currentClientCardId: null,
-      currentProgramId: null,
-      currentDayId: null,
-      loggedClientCode: null,
-      baseTab: 'my',
-      pickerTab: 'my',
-      pickerSelected: [],
-      progChips: {
-        level: 'Новичок',
-        goal: 'Набор массы',
-        place: 'Зал',
-        dur: '45–60',
-        heavy: ''
-      }
-    };
-
-    function genCode() { return String(Math.floor(100000 + Math.random() * 900000)); }
-    function genId() { return Date.now() + Math.floor(Math.random() * 1000); }
-
-    function loadState() {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        try { state = Object.assign(state, JSON.parse(raw)); } catch (e) {}
-      } else {
-        saveState();
-      }
-    }
-    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
-
-    function selectRole(role) {
-      state.role = role;
-      document.querySelectorAll('.role-card').forEach(el => el.classList.remove('selected'));
-      document.getElementById(role === 'trainer' ? 'role-trainer' : 'role-client').classList.add('selected');
-    }
-
-    function continueAuth() {
-      if (!state.role) return alert('Выберите роль');
-      saveState();
-      document.getElementById('view-auth').classList.add('hidden');
-      if (state.role === 'trainer') {
-        document.getElementById('view-app').classList.remove('hidden');
-        switchTab('clients');
-      } else {
-        document.getElementById('view-client-code').classList.remove('hidden');
-      }
-    }
-
-    function showAuth() {
-      document.getElementById('view-client-code').classList.add('hidden');
-      document.getElementById('view-auth').classList.remove('hidden');
-    }
-
-    function loginByCode() {
-      const code = document.getElementById('invite-code-input').value.trim();
-      if (code.length !== 6) return alert('Введите 6 цифр');
-      const client = state.clients.find(c => c.code === code);
-      if (!client) return alert('Клиент с таким кодом не найден');
-      state.loggedClientCode = code;
-      saveState();
-      document.getElementById('view-client-code').classList.add('hidden');
-      document.getElementById('view-client').classList.remove('hidden');
-      renderClientCabinet(client);
-    }
-
-    function resetApp() {
-      if (!confirm('Выйти и сменить роль?')) return;
-      state.role = null;
-      state.loggedClientCode = null;
-      saveState();
-      ['view-app','view-client','view-client-code','view-client-card','view-new-program','view-program'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.classList.add('hidden');
-      });
-      document.getElementById('view-auth').classList.remove('hidden');
-    }
-
-    function switchTab(tab) {
-      ['clients','calendar','templates','base','profile'].forEach(t => {
-        document.getElementById('tab-' + t).classList.add('hidden');
-        document.getElementById('nav-' + t).classList.remove('active');
-      });
-      document.getElementById('tab-' + tab).classList.remove('hidden');
-      document.getElementById('nav-' + tab).classList.add('active');
-      if (tab === 'clients') renderClients();
-      if (tab === 'base') renderBase();
-      if (tab === 'profile') renderProfile();
-    }
-
-    function renderClients() {
-      const q = (document.getElementById('client-search')?.value || '').toLowerCase();
-      const list = document.getElementById('clients-list');
-      const filtered = state.clients.filter(c => c.name.toLowerCase().includes(q));
-      document.getElementById('clients-count').textContent = state.clients.length;
-      if (filtered.length === 0) {
-        list.innerHTML = '<div class="muted">Клиентов нет. Нажми «+ Добавить».</div>';
-        return;
-      }
-      list.innerHTML = filtered.map(c => `
-        <div class="list-row" onclick="openClientCard(${c.id})">
-          <div>
-            <div style="font-weight:700;">${c.name}</div>
-            <div class="muted">${c.goal || 'Без цели'}</div>
-          </div>
-          <span class="pill">${c.programs ? c.programs.length : 0} прогр.</span>
-        </div>
-      `).join('');
-    }
-
-    function openAddClient() {
-      document.getElementById('view-app').classList.add('hidden');
-      document.getElementById('view-add-client').classList.remove('hidden');
-      document.getElementById('new-client-name').value = '';
-      document.getElementById('new-client-goal').value = '';
-    }
-    function closeAddClient() {
-      document.getElementById('view-add-client').classList.add('hidden');
-      document.getElementById('view-app').classList.remove('hidden');
-      switchTab('clients');
-    }
-    function saveNewClient() {
-      const name = document.getElementById('new-client-name').value.trim();
-      const goal = document.getElementById('new-client-goal').value.trim();
-      if (!name) return alert('Введите имя');
-      state.clients.push({
-        id: genId(), name, goal, code: genCode(), programs: [], history: []
-      });
-      saveState();
-      closeAddClient();
-    }
-
-    function openClientCard(id) {
-      state.currentClientCardId = id;
-      const c = state.clients.find(x => x.id === id);
-      if (!c) return;
-      if (!c.code) c.code = genCode();
-      if (!c.programs) c.programs = [];
-      saveState();
-      document.getElementById('view-app').classList.add('hidden');
-      document.getElementById('view-client-card').classList.remove('hidden');
-      document.getElementById('cc-title').textContent = c.name;
-      document.getElementById('cc-goal').textContent = c.goal || 'Без цели';
-      document.getElementById('cc-code').textContent = c.code;
-      renderClientCardPrograms(c);
-    }
-    function renderClientCardPrograms(c) {
-      const box = document.getElementById('cc-programs-list');
-      if (!c.programs || c.programs.length === 0) {
-        box.innerHTML = '<div class="muted">Программ пока нет. Создай первую.</div>';
-        return;
-      }
-      box.innerHTML = c.programs.map(p => `
-        <div class="list-row" onclick="openProgram(${p.id})">
-          <div>
-            <div style="font-weight:700;">${p.name}</div>
-            <div class="muted">${p.level} · ${p.goal}</div>
-          </div>
-          <span class="pill">${p.days ? p.days.length : 0} дн.</span>
-        </div>
-      `).join('');
-    }
-    function closeClientCard() {
-      document.getElementById('view-client-card').classList.add('hidden');
-      document.getElementById('view-app').classList.remove('hidden');
-      switchTab('clients');
-    }
-    function deleteClient() {
-      if (!confirm('Удалить клиента?')) return;
-      state.clients = state.clients.filter(x => x.id !== state.currentClientCardId);
-      saveState();
-      closeClientCard();
-    }
-
-    // === НОВАЯ ПРОГРАММА ===
-    function openNewProgram() {
-      document.getElementById('view-client-card').classList.add('hidden');
-      document.getElementById('view-new-program').classList.remove('hidden');
-      document.getElementById('prog-name').value = '';
-      state.progChips = { level: 'Новичок', goal: 'Набор массы', place: 'Зал', dur: '45–60', heavy: '' };
-      resetChipsUI();
-    }
-    function closeNewProgram() {
-      document.getElementById('view-new-program').classList.add('hidden');
-      document.getElementById('view-client-card').classList.remove('hidden');
-    }
-    function pickChip(el, group) {
-      const parent = el.parentElement;
-      parent.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
-      el.classList.add('active');
-      const val = el.dataset.val;
-      if (group === 'prog-level') state.progChips.level = val;
-      if (group === 'prog-goal') state.progChips.goal = val;
-      if (group === 'prog-place') state.progChips.place = val;
-      if (group === 'prog-dur') state.progChips.dur = val;
-      if (group === 'prog-heavy') state.progChips.heavy = val;
-    }
-    function resetChipsUI() {
-      const defaults = {
-        'prog-level-chips': 'Новичок',
-        'prog-goal-chips': 'Набор массы',
-        'prog-place-chips': 'Зал',
-        'prog-dur-chips': '45–60'
-      };
-      Object.keys(defaults).forEach(id => {
-        const row = document.getElementById(id);
-        if (!row) return;
-        row.querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c.dataset.val === defaults[id]));
-      });
-      const heavyRow = document.getElementById('prog-heavy-chips');
-      if (heavyRow) heavyRow.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
-    }
-    function saveNewProgram() {
-      const name = document.getElementById('prog-name').value.trim();
-      if (!name) return alert('Введите название программы');
-      if (!state.progChips.heavy) return alert('Выберите тяжесть программы (1–5)');
-      const c = state.clients.find(x => x.id === state.currentClientCardId);
-      if (!c) return;
-      c.programs.push({
-        id: genId(), name,
-        level: state.progChips.level,
-        goal: state.progChips.goal,
-        place: state.progChips.place,
-        dur: state.progChips.dur,
-        heavy: state.progChips.heavy,
-        days: []
-      });
-      saveState();
-      closeNewProgram();
-      renderClientCardPrograms(c);
-    }
-
-    // === ПРОСМОТР ПРОГРАММЫ ===
-    function openProgram(progId) {
-      state.currentProgramId = progId;
-      const c = state.clients.find(x => x.id === state.currentClientCardId);
-      const prog = c?.programs.find(p => p.id === progId);
-      if (!prog) return;
-      document.getElementById('view-client-card').classList.add('hidden');
-      document.getElementById('view-program').classList.remove('hidden');
-      document.getElementById('prog-title').textContent = prog.name;
-      document.getElementById('prog-meta').textContent = `${prog.level} · ${prog.goal} · ${prog.place} · ${prog.dur} мин · тяжесть ${prog.heavy}/5`;
-      renderProgramDays(prog);
-    }
-    function closeProgram() {
-      document.getElementById('view-program').classList.add('hidden');
-      document.getElementById('view-client-card').classList.remove('hidden');
-      const c = state.clients.find(x => x.id === state.currentClientCardId);
-      if (c) renderClientCardPrograms(c);
-    }
-
-    function renderProgramDays(prog) {
-      const box = document.getElementById('prog-days');
-      if (!prog.days || prog.days.length === 0) {
-        box.innerHTML = '<div class="card"><div class="muted">Дней пока нет. Нажми «+ Добавить день».</div></div>';
-        return;
-      }
-      box.innerHTML = prog.days.map(day => `
-        <div class="card">
-          <div class="row" style="margin-bottom:8px;">
-            <strong>${day.name}</strong>
-            <button class="btn btn-small" onclick="openExPicker(${day.id})">+ Упражнение</button>
-          </div>
-          ${day.exercises.length === 0
-            ? '<div class="muted">Упражнений пока нет.</div>'
-            : day.exercises.map((ex, exIdx) => `
-              <div class="ex-block">
-                <div class="ex-head">
-                  <strong>${ex.name}</strong>
-                  <button class="btn btn-small secondary" onclick="deleteExercise(${day.id}, ${ex.id})">✕</button>
-                </div>
-                <div class="muted" style="margin-bottom:8px;">Отдых: ${ex.rest || 90} сек</div>
-                ${(ex.sets || []).map((s, i) => `
-                  <div class="set-row">
-                    <input class="input" type="number" placeholder="Вес" value="${s.weight}" style="flex:1;" oninput="updateSet(${day.id}, ${ex.id}, ${i}, 'weight', this.value)" />
-                    <input class="input" type="number" placeholder="Повт." value="${s.reps}" style="flex:1;" oninput="updateSet(${day.id}, ${ex.id}, ${i}, 'reps', this.value)" />
-                    <button class="set-del" onclick="deleteSet(${day.id}, ${ex.id}, ${i})">✕</button>
-                  </div>
-                `).join('')}
-                <button class="btn btn-small" style="margin-top:6px;" onclick="addSet(${day.id}, ${ex.id})">+ Подход</button>
-              </div>
-            `).join('')}
-        </div>
-      `).join('');
-    }
-
-    function addProgramDay() {
-      const c = state.clients.find(x => x.id === state.currentClientCardId);
-      const prog = c?.programs.find(p => p.id === state.currentProgramId);
-      if (!prog) return;
-      prog.days = prog.days || [];
-      prog.days.push({
-        id: genId(),
-        name: 'День ' + (prog.days.length + 1),
-        exercises: []
-      });
-      saveState();
-      renderProgramDays(prog);
-    }
-
-    function addSet(dayId, exId) {
-      const c = state.clients.find(x => x.id === state.currentClientCardId);
-      const prog = c?.programs.find(p => p.id === state.currentProgramId);
-      const day = prog?.days.find(d => d.id === dayId);
-      const ex = day?.exercises.find(e => e.id === exId);
-      if (!ex) return;
-      ex.sets = ex.sets || [];
-      ex.sets.push({ weight: '', reps: '' });
-      saveState();
-      renderProgramDays(prog);
-    }
-    function updateSet(dayId, exId, idx, field, val) {
-      const c = state.clients.find(x => x.id === state.currentClientCardId);
-      const prog = c?.programs.find(p => p.id === state.currentProgramId);
-      const day = prog?.days.find(d => d.id === dayId);
-      const ex = day?.exercises.find(e => e.id === exId);
-      if (!ex || !ex.sets[idx]) return;
-      ex.sets[idx][field] = val;
-      saveState();
-    }
-    function deleteSet(dayId, exId, idx) {
-      const c = state.clients.find(x => x.id === state.currentClientCardId);
-      const prog = c?.programs.find(p => p.id === state.currentProgramId);
-      const day = prog?.days.find(d => d.id === dayId);
-      const ex = day?.exercises.find(e => e.id === exId);
-      if (!ex) return;
-      ex.sets.splice(idx, 1);
-      saveState();
-      renderProgramDays(prog);
-    }
-    function deleteExercise(dayId, exId) {
-      const c = state.clients.find(x => x.id === state.currentClientCardId);
-      const prog = c?.programs.find(p => p.id === state.currentProgramId);
-      const day = prog?.days.find(d => d.id === dayId);
-      if (!day) return;
-      day.exercises = day.exercises.filter(e => e.id !== exId);
-      saveState();
-      renderProgramDays(prog);
-    }
-
-    // === ВЫБОР УПРАЖНЕНИЙ ===
-    function openExPicker(dayId) {
-      state.currentDayId = dayId;
-      state.pickerTab = 'my';
-      state.pickerSelected = [];
-      document.getElementById('modal-ex-picker').classList.remove('hidden');
-      document.getElementById('picker-search').value = '';
-      switchPickerTab('my');
-    }
-    function closeExPicker() { document.getElementById('modal-ex-picker').classList.add('hidden'); }
-    function switchPickerTab(tab) {
-      state.pickerTab = tab;
-      document.getElementById('picker-tab-my').classList.toggle('active', tab === 'my');
-      document.getElementById('picker-tab-all').classList.toggle('active', tab === 'all');
-      renderPicker();
-    }
-    function renderPicker() {
-      const q = (document.getElementById('picker-search').value || '').toLowerCase();
-      const source = state.pickerTab === 'my' ? state.myBase : state.commonBase;
-      const list = source.filter(e => e.name.toLowerCase().includes(q));
-      const box = document.getElementById('picker-list');
-      if (list.length === 0) {
-        box.innerHTML = '<div class="muted" style="padding:10px 0;">Ничего не найдено.</div>';
-      } else {
-        box.innerHTML = list.map((e) => {
-          const key = state.pickerTab + ':' + e.name;
-          const order = state.pickerSelected.indexOf(key);
-          const isSel = order >= 0;
-          return `
-            <div class="list-row" onclick="togglePickerItem('${key}')">
-              <div>
-                <div style="font-weight:600;">${e.name}</div>
-                <div class="muted">${e.group || ''}</div>
-              </div>
-              <div class="check-circle ${isSel ? 'on' : ''}">${isSel ? (order + 1) : ''}</div>
-            </div>
-          `;
-        }).join('');
-      }
-      document.getElementById('picker-add-btn').textContent = `Добавить (${state.pickerSelected.length})`;
-    }
-    function togglePickerItem(key) {
-      const i = state.pickerSelected.indexOf(key);
-      if (i >= 0) state.pickerSelected.splice(i, 1);
-      else state.pickerSelected.push(key);
-      renderPicker();
-    }
-    function confirmAddExercises() {
-      if (state.pickerSelected.length === 0) return alert('Выберите упражнения');
-      const c = state.clients.find(x => x.id === state.currentClientCardId);
-      const prog = c?.programs.find(p => p.id === state.currentProgramId);
-      const day = prog?.days.find(d => d.id === state.currentDayId);
-      if (!day) return;
-      state.pickerSelected.forEach(key => {
-        const [tab, name] = key.split(':');
-        const src = tab === 'my' ? state.myBase : state.commonBase;
-        const ex = src.find(x => x.name === name);
-        if (ex) {
-          day.exercises.push({
-            id: genId(),
-            name: ex.name,
-            group: ex.group,
-            rest: 90,
-            sets: [{ weight: '', reps: '' }]
-          });
-        }
-      });
-      saveState();
-      closeExPicker();
-      renderProgramDays(prog);
-    }
-
-    // === БАЗА ===
-    function switchBaseTab(tab) {
-      state.baseTab = tab;
-      document.getElementById('base-tab-my').classList.toggle('active', tab === 'my');
-      document.getElementById('base-tab-all').classList.toggle('active', tab === 'all');
-      renderBase();
-    }
-    function renderBase() {
-      const q = (document.getElementById('base-search')?.value || '').toLowerCase();
-      const source = state.baseTab === 'my' ? state.myBase : state.commonBase;
-      const list = source.filter(e => e.name.toLowerCase().includes(q));
-      const box = document.getElementById('base-list');
-      if (list.length === 0) { box.innerHTML = '<div class="muted">Упражнений нет.</div>'; return; }
-      box.innerHTML = list.map(e => `
-        <div class="list-row" style="cursor:default;">
-          <div>
-            <div style="font-weight:600;">${e.name}</div>
-            <div class="muted">${e.group || ''}</div>
-          </div>
-          <span class="pill blue">${e.group || '—'}</span>
-        </div>
-      `).join('');
-    }
-    function addBaseExercise() {
-      const name = document.getElementById('base-ex-name').value.trim();
-      const group = document.getElementById('base-ex-group').value.trim();
-      if (!name) return alert('Введите название');
-      state.myBase.push({ name, group });
-      saveState();
-      document.getElementById('base-ex-name').value = '';
-      document.getElementById('base-ex-group').value = '';
-      switchBaseTab('my');
-    }
-
-    // === ПРОФИЛЬ ===
-    function renderProfile() {
-      const p = state.profile;
-      document.getElementById('badge-avatar').textContent = (p.name || 'Т').trim()[0].toUpperCase();
-      document.getElementById('badge-name').textContent = (p.name || 'ТРЕНЕР').toUpperCase();
-      document.getElementById('badge-meta').textContent = `${p.exp || 0} лет опыта · ${state.clients.length} клиентов`;
-      document.getElementById('badge-specs').textContent = p.specs || '—';
-      document.getElementById('profile-info').innerHTML = `
-        <div class="section-title" style="margin-top:0;">О себе</div>
-        <div style="font-weight:700; margin-bottom:6px;">${p.name}</div>
-        <div class="muted" style="line-height:1.5;">Специализации: ${p.specs || 'не указаны'}</div>
-      `;
-      document.getElementById('profile-contacts').innerHTML = `
-        <div class="list-row" style="cursor:default;"><span>Telegram</span><strong>${p.tg || 'не указан'}</strong></div>
-        <div class="list-row" style="cursor:default;"><span>WhatsApp</span><strong>${p.wa || 'не указан'}</strong></div>
-      `;
-    }
-    function openEditProfile() {
-      document.getElementById('view-app').classList.add('hidden');
-      document.getElementById('view-edit-profile').classList.remove('hidden');
-      const p = state.profile;
-      document.getElementById('edit-name').value = p.name;
-      document.getElementById('edit-exp').value = p.exp;
-      document.getElementById('edit-specs').value = p.specs;
-      document.getElementById('edit-tg').value = p.tg;
-      document.getElementById('edit-wa').value = p.wa;
-    }
-    function closeEditProfile() {
-      document.getElementById('view-edit-profile').classList.add('hidden');
-      document.getElementById('view-app').classList.remove('hidden');
-      switchTab('profile');
-    }
-    function saveProfile() {
-      state.profile.name = document.getElementById('edit-name').value.trim() || state.profile.name;
-      state.profile.exp = Number(document.getElementById('edit-exp').value) || 0;
-      state.profile.specs = document.getElementById('edit-specs').value.trim();
-      state.profile.tg = document.getElementById('edit-tg').value.trim();
-      state.profile.wa = document.getElementById('edit-wa').value.trim();
-      saveState();
-      closeEditProfile();
-    }
-
-    // === КЛИЕНТ (пока просмотр + ввод весов) ===
-    function renderClientCabinet(client) {
-      document.getElementById('client-hello').textContent = `Привет, ${client.name}!`;
-      const box = document.getElementById('client-today-box');
-      const prog = client.programs?.[0];
-      const day = prog?.days?.[0];
-      if (!prog || !day || day.exercises.length === 0) {
-        box.innerHTML = '<div class="card"><div class="muted">Тренер ещё не добавил программу.</div></div>';
-      } else {
-        box.innerHTML = `
-          <div class="section-title">${prog.name} · ${day.name}</div>
-          <div class="card">
-            ${day.exercises.map((ex) => `
-              <div class="ex-block">
-                <strong>${ex.name}</strong>
-                ${(ex.sets || []).map((s, i) => `
-                  <div class="set-row">
-                    <input class="input" type="number" placeholder="Вес" value="${s.weight}" style="flex:1;" />
-                    <input class="input" type="number" placeholder="Повт." value="${s.reps}" style="flex:1;" />
-                  </div>
-                `).join('')}
-                <div class="muted">Отдых: ${ex.rest || 90} сек</div>
-              </div>
-            `).join('')}
-            <button class="btn" style="margin-top:10px;" onclick="finishWorkout()">Завершить тренировку</button>
-          </div>
-        `;
-      }
-      const hist = client.history || [];
-      document.getElementById('client-history').innerHTML = hist.length === 0
-        ? '<div class="muted">Тренировок пока нет.</div>'
-        : hist.map(h => `<div class="list-row" style="cursor:default;"><span>${h.date}</span><span class="muted">${h.summary}</span></div>`).join('');
-    }
-    function finishWorkout() {
-      const client = state.clients.find(c => c.code === state.loggedClientCode);
-      if (!client) return;
-      client.history = client.history || [];
-      client.history.unshift({
-        date: new Date().toLocaleString('ru-RU'),
-        summary: 'Тренировка выполнена'
-      });
-      saveState();
-      renderClientCabinet(client);
-      alert('Тренировка сохранена!');
-    }
-
-    loadState();
-    if (state.role === 'trainer') {
-      document.getElementById('view-auth').classList.add('hidden');
-      document.getElementById('view-app').classList.remove('hidden');
-      switchTab('clients');
-    } else if (state.role === 'client' && state.loggedClientCode) {
-      const client = state.clients.find(c => c.code === state.loggedClientCode);
-      if (client) {
-        document.getElementById('view-auth').classList.add('hidden');
-        document.getElementById('view-client').classList.remove('hidden');
-        renderClientCabinet(client);
-      }
-    }
-  </script>
-</body>
-</html>
+<header><div class="row between"><div><h1>Тренер в кармане <span class="pill">V2</span></h1><small id="subtitle">Рабочее пространство тренера</small></div><button class="secondary" onclick="backup()">Экспорт</button></div></header>
+<main>
+<section id="screen-home">
+ <div class="notice">Локальная версия: данные хранятся в этом браузере. Для синхронизации между тренером и клиентом позже подключим облачную базу.</div>
+ <div class="grid2" id="homeMetrics"></div>
+ <div class="section">Быстрые действия</div>
+ <div class="grid2"><button onclick="openModal('client')">＋ Клиент</button><button class="secondary" onclick="openModal('program')">＋ Программа</button><button class="secondary" onclick="openModal('payment')">＋ Оплата</button><button class="secondary" onclick="go('calendar')">＋ Занятие</button></div>
+ <div class="section">Ближайшие занятия</div><div class="card" id="homeEvents"></div>
+ <div class="section">Последние тренировки</div><div class="card" id="homeSessions"></div>
+</section>
+<section id="screen-clients" class="hidden">
+ <div class="row between"><div class="section">Клиенты</div><button onclick="openModal('client')">＋ Добавить</button></div>
+ <input class="search" id="clientSearch" placeholder="Поиск клиента" oninput="renderClients()"><div id="clientsList"></div>
+</section>
+<section id="screen-programs" class="hidden">
+ <div class="row between"><div class="section">Программы</div><button onclick="openModal('program')">＋ Создать</button></div><div id="programsList"></div>
+</section>
+<section id="screen-base" class="hidden">
+ <div class="section">База упражнений</div><input class="search" id="exerciseSearch" placeholder="Название, группа или оборудование" oninput="renderBase()">
+ <div class="grid2"><select id="muscleFilter" onchange="renderBase()"><option value="">Все группы</option></select><button class="secondary" onclick="openModal('exercise')">＋ Упражнение</button></div>
+ <div class="muted small" id="baseCount"></div><div id="baseList"></div>
+</section>
+<section id="screen-calendar" class="hidden">
+ <div class="row between"><div class="section">Календарь</div><button onclick="openModal('event')">＋ Запись</button></div>
+ <label>Дата</label><input type="date" id="calendarDate" onchange="renderCalendar()"><div id="calendarList"></div>
+</section>
+<section id="screen-finance" class="hidden">
+ <div class="section">Финансы</div><div class="grid2" id="financeMetrics"></div>
+ <div class="row between"><div class="section">Платежи</div><button onclick="openModal('payment')">＋ Оплата</button></div><div id="paymentsList"></div>
+</section>
+<section id="screen-stats" class="hidden">
+ <div class="section">Аналитика</div><div class="grid2" id="statsMetrics"></div><div class="section">Динамика клиентов</div><div id="statsClients"></div><div class="section">История тренировок</div><div id="statsSessions"></div>
+</section>
+<section id="screen-profile" class="hidden">
+ <div class="section">Профиль тренера</div><div class="card"><label>Имя</label><input id="profileName" placeholder="Имя тренера"><label>Клуб / студия</label><input id="profileClub" placeholder="Название клуба"><label>Телефон</label><input id="profilePhone" placeholder="+7..."><label>О себе</label><textarea id="profileAbout"></textarea><button onclick="saveProfile()">Сохранить профиль</button></div>
+ <div class="card"><b>Данные приложения</b><p class="muted small">Резервная копия сохраняет клиентов, программы, упражнения, календарь и оплаты в JSON.</p><div class="actions"><button class="secondary" onclick="backup()">Скачать копию</button><button class="secondary" onclick="document.getElementById('restoreFile').click()">Импорт копии</button><input id="restoreFile" type="file" accept="application/json" class="hidden" onchange="restoreBackup(event)"></div><button class="danger" style="margin-top:12px;width:100%" onclick="resetData()">Удалить все данные</button></div>
+</section>
+</main>
+<nav>
+<button class="active" data-tab="home" onclick="go('home')"><b>⌂</b>Главная</button>
+<button data-tab="clients" onclick="go('clients')"><b>♙</b>Клиенты</button>
+<button data-tab="programs" onclick="go('programs')"><b>▤</b>Программы</button>
+<button data-tab="base" onclick="go('base')"><b>＋</b>Упражнения</button>
+<button data-tab="profile" onclick="go('profile')"><b>☰</b>Ещё</button>
+</nav>
+<div id="modal" class="hidden" style="position:fixed;inset:0;background:#000b;z-index:20;overflow:auto;padding:18px 12px"><div class="card" style="max-width:650px;margin:25px auto;background:var(--panel)"><div class="row between"><b id="modalTitle">Добавить</b><button class="ghost" onclick="closeModal()">✕</button></div><div id="modalBody"></div></div></div>
+<script>
+const KEY='coach_app_data_v7';
+const uid=()=>Math.random().toString(36).slice(2,10);
+const today=()=>new Date().toISOString().slice(0,10);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const seedNames=[
+['Жим штанги лёжа','Грудь','Штанга'],['Жим гантелей лёжа','Грудь','Гантели'],['Жим гантелей на наклонной скамье','Грудь','Гантели'],['Сведение рук в кроссовере','Грудь','Блок'],['Сведение рук в тренажёре','Грудь','Тренажёр'],['Отжимания от пола','Грудь','Вес тела'],['Отжимания на брусьях','Грудь','Вес тела'],['Пуловер с гантелью','Грудь','Гантели'],
+['Тяга верхнего блока','Спина','Блок'],['Тяга верхнего блока узким хватом','Спина','Блок'],['Подтягивания','Спина','Вес тела'],['Тяга горизонтального блока','Спина','Блок'],['Тяга штанги в наклоне','Спина','Штанга'],['Тяга гантели одной рукой','Спина','Гантели'],['Тяга Т-грифа','Спина','Тренажёр'],['Гиперэкстензия','Спина','Вес тела'],
+['Жим штанги стоя','Плечи','Штанга'],['Жим гантелей сидя','Плечи','Гантели'],['Махи гантелями в стороны','Плечи','Гантели'],['Обратная бабочка','Плечи','Тренажёр'],['Тяга каната к лицу','Плечи','Блок'],['Подъём гантелей перед собой','Плечи','Гантели'],
+['Подъём штанги на бицепс','Бицепс','Штанга'],['Подъём гантелей на бицепс','Бицепс','Гантели'],['Молотковые сгибания','Бицепс','Гантели'],['Сгибание рук на скамье Скотта','Бицепс','Тренажёр'],['Разгибание рук на блоке','Трицепс','Блок'],['Французский жим','Трицепс','Гантели'],['Разгибание руки из-за головы','Трицепс','Гантели'],
+['Приседания со штангой','Квадрицепс','Штанга'],['Гакк-приседания','Квадрицепс','Тренажёр'],['Жим ногами','Квадрицепс','Тренажёр'],['Разгибание ног','Квадрицепс','Тренажёр'],['Болгарские выпады','Квадрицепс','Гантели'],['Выпады ходьбой','Квадрицепс','Гантели'],['Зашагивания на тумбу','Квадрицепс','Гантели'],
+['Румынская тяга','Бицепс бедра','Штанга'],['Сгибание ног лёжа','Бицепс бедра','Тренажёр'],['Сгибание ног сидя','Бицепс бедра','Тренажёр'],['Ягодичный мост','Ягодицы','Штанга'],['Отведение ноги в тренажёре','Ягодицы','Тренажёр'],['Отведение ноги в кроссовере','Ягодицы','Блок'],['Кикбэк','Ягодицы','Блок'],['Подъём на носки стоя','Икры','Тренажёр'],['Подъём на носки сидя','Икры','Тренажёр'],
+['Скручивания','Пресс','Вес тела'],['Планка','Пресс','Вес тела'],['Подъём ног в висе','Пресс','Вес тела'],['Скручивания на блоке','Пресс','Блок'],['Pallof press','Кор','Блок'],['Дровосек в кроссовере','Кор','Блок'],
+['Бёрпи','Функциональные','Вес тела'],['Прыжки на тумбу','Функциональные','Тумба'],['Фермерская прогулка','Функциональные','Гантели'],['Махи гирей','Функциональные','Гиря'],['Толкание саней','Функциональные','Сани'],['Гребля на тренажёре','Кардио','Тренажёр'],['Велотренажёр','Кардио','Тренажёр'],['Дорожка','Кардио','Тренажёр']
+];
+const extras=['жим узким хватом','жим в Смите','жим одной рукой в кроссовере','тяга прямыми руками','тяга каната к поясу','тяга гантелей на наклонной скамье','шраги с гантелями','шраги со штангой','разведение гантелей в наклоне','жим Арнольда','тяга штанги к подбородку','сгибание рук на блоке','концентрированное сгибание','разгибание рук с канатом','отжимания узким хватом','приседания с гантелью','фронтальные приседания','выпады назад','сумо-приседания','становая тяга','тяга на прямых ногах','доброе утро','сгибание ног стоя','ягодичный мост на одной ноге','отведение бедра лёжа','приведение бедра','подъём на носки в жиме ногами','обратные скручивания','dead bug','bird dog','боковая планка','велосипед','альпинист','прыжки со скакалкой'];
+const muscleMap=['Грудь','Спина','Плечи','Бицепс','Трицепс','Квадрицепс','Бицепс бедра','Ягодицы','Икры','Пресс','Кор','Функциональные','Кардио'];
+let db=load();
+function blank(){return {version:2,profile:{name:'',club:'',phone:'',about:''},clients:[],programs:[],events:[],payments:[],sessions:[],exercises:makeBase()}}
+function makeBase(){let a=seedNames.map((x,i)=>({id:'ex'+i,name:x[0],muscle:x[1],equipment:x[2],custom:false}));extras.forEach((n,i)=>{let m= i<11?'Спина':i<15?'Плечи':i<19?'Бицепс':i<22?'Трицепс':i<29?'Квадрицепс':i<34?'Бицепс бедра':i<39?'Ягодицы':i<41?'Икры':i<48?'Пресс':'Функциональные';a.push({id:'extra'+i,name:n[0].toUpperCase()+n.slice(1),muscle:m,equipment:'Разное',custom:false})});return a}
+function load(){try{let old=JSON.parse(localStorage.getItem(KEY)||'null');if(old&&typeof old==='object'){let d={...blank(),...old};d.profile={...blank().profile,...(old.profile||{})};['clients','programs','events','payments','sessions'].forEach(k=>d[k]=Array.isArray(old[k])?old[k]:[]);d.exercises=Array.isArray(old.exercises)?old.exercises:makeBase();return d}}catch(e){}return blank()}
+function save(){localStorage.setItem(KEY,JSON.stringify(db));}
+function go(tab){document.querySelectorAll('main>section').forEach(x=>x.classList.add('hidden'));document.getElementById('screen-'+tab).classList.remove('hidden');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));({home:renderHome,clients:renderClients,programs:renderPrograms,base:renderBase,calendar:renderCalendar,finance:renderFinance,stats:renderStats,profile:renderProfile})[tab]?.()}
+function openModal(type,id){let body='',title='';let obj;
+if(type==='client'){title=id?'Изменить клиента':'Новый клиент';obj=db.clients.find(x=>x.id===id)||{};body=`<label>Имя</label><input id="f_name" value="${esc(obj.name)}"><div class="grid2"><div><label>Возраст</label><input id="f_age" type="number" value="${esc(obj.age)}"></div><div><label>Пол</label><select id="f_gender"><option>Не указан</option><option ${obj.gender==='Мужской'?'selected':''}>Мужской</option><option ${obj.gender==='Женский'?'selected':''}>Женский</option></select></div><div><label>Рост, см</label><input id="f_height" type="number" value="${esc(obj.height)}"></div><div><label>Вес, кг</label><input id="f_weight" type="number" step=".1" value="${esc(obj.weight)}"></div></div><label>Цель</label><input id="f_goal" value="${esc(obj.goal)}" placeholder="Набор массы, снижение веса..."><label>Ограничения / травмы</label><textarea id="f_limits">${esc(obj.limits)}</textarea><label>Заметки</label><textarea id="f_notes">${esc(obj.notes)}</textarea><button onclick="saveClient('${id||''}')">Сохранить</button>`}
+if(type==='exercise'){title='Новое упражнение';body=`<label>Название</label><input id="f_name"><label>Группа мышц</label><select id="f_muscle">${muscleMap.map(m=>`<option>${m}</option>`).join('')}</select><label>Оборудование</label><input id="f_equipment" placeholder="Гантели, блок..."><button onclick="saveExercise()">Добавить в базу</button>`}
+if(type==='program'){title='Новая программа';body=`<label>Название</label><input id="f_name" placeholder="Например, Набор массы A/B"><label>Клиент</label><select id="f_client"><option value="">Не назначена</option>${db.clients.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select><button onclick="saveProgram()">Создать</button>`}
+if(type==='event'){title='Запись на тренировку';body=`<label>Клиент</label><select id="f_client">${db.clients.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select><div class="grid2"><div><label>Дата</label><input id="f_date" type="date" value="${today()}"></div><div><label>Время</label><input id="f_time" type="time" value="10:00"></div></div><label>Длительность, мин</label><input id="f_duration" type="number" value="60"><label>Заметка</label><input id="f_notes"><button onclick="saveEvent()">Сохранить запись</button>`}
+if(type==='payment'){title='Добавить оплату';body=`<label>Клиент</label><select id="f_client">${db.clients.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select><div class="grid2"><div><label>Сумма, ₽</label><input id="f_amount" type="number" value="1700"></div><div><label>Количество тренировок</label><input id="f_count" type="number" value="1"></div></div><label>Дата</label><input id="f_date" type="date" value="${today()}"><label>Комментарий</label><input id="f_notes"><button onclick="savePayment()">Сохранить оплату</button>`}
+document.getElementById('modalTitle').textContent=title;document.getElementById('modalBody').innerHTML=body;document.getElementById('modal').classList.remove('hidden')}
+function closeModal(){document.getElementById('modal').classList.add('hidden')}
+function val(id){return document.getElementById(id)?.value?.trim()||''}
+function saveClient(id){let name=val('f_name');if(!name)return alert('Укажи имя');let c=db.clients.find(x=>x.id===id);if(!c){c={id:uid(),created:today(),history:[],balance:0};db.clients.push(c)}Object.assign(c,{name,age:val('f_age'),gender:val('f_gender'),height:val('f_height'),weight:val('f_weight'),goal:val('f_goal'),limits:val('f_limits'),notes:val('f_notes')});save();closeModal();renderClients();renderHome()}
+function renderClients(){let q=(document.getElementById('clientSearch')?.value||'').toLowerCase();let a=db.clients.filter(c=>c.name.toLowerCase().includes(q));document.getElementById('clientsList').innerHTML=a.length?a.map(c=>`<div class="card"><div class="row"><div class="avatar">${esc(c.name[0]?.toUpperCase())}</div><div style="flex:1"><b>${esc(c.name)}</b><div class="tag">${esc(c.goal||'Цель не указана')} · ${c.weight?esc(c.weight)+' кг':'вес не указан'}</div></div><button class="secondary" onclick="openClient('${c.id}')">Открыть</button></div></div>`).join(''):'<div class="empty">Клиентов пока нет. Добавь первого клиента.</div>'}
+function openClient(id){let c=db.clients.find(x=>x.id===id);if(!c)return;let progs=db.programs.filter(p=>p.clientId===id);let pays=db.payments.filter(p=>p.clientId===id);let sessions=db.sessions.filter(s=>s.clientId===id);document.getElementById('modalTitle').textContent=c.name;document.getElementById('modalBody').innerHTML=`<div class="grid3"><div class="metric"><strong>${esc(c.age||'—')}</strong><span class="small muted">Возраст</span></div><div class="metric"><strong>${esc(c.height||'—')}</strong><span class="small muted">Рост</span></div><div class="metric"><strong>${esc(c.weight||'—')}</strong><span class="small muted">Вес</span></div></div><p><b>Цель:</b> ${esc(c.goal||'—')}</p><p><b>Ограничения:</b> ${esc(c.limits||'—')}</p><p><b>Заметки:</b> ${esc(c.notes||'—')}</p><p><b>Баланс тренировок:</b> ${clientBalance(id)}</p><div class="section">Программы</div>${progs.map(p=>`<div class="item">${esc(p.name)} <button class="secondary" onclick="openProgram('${p.id}')">Открыть</button></div>`).join('')||'<p class="muted">Нет программ</p>'}<div class="actions"><button onclick="openModal('program')">＋ Программа</button><button class="secondary" onclick="openModal('client','${id}')">Изменить</button></div><div class="section">Последние тренировки</div>${sessions.slice(-5).reverse().map(s=>`<div class="item">${s.date} · ${esc(s.programName||'Тренировка')}</div>`).join('')||'<p class="muted">Истории пока нет</p>'}<div class="section">Оплаты</div>${pays.map(p=>`<div class="item">${p.date} · ${p.amount} ₽ · ${p.count} зан.</div>`).join('')||'<p class="muted">Оплат пока нет</p>'}<button class="danger" style="width:100%;margin-top:14px" onclick="deleteClient('${id}')">Удалить клиента</button>`;document.getElementById('modal').classList.remove('hidden')}
+function deleteClient(id){if(!confirm('Удалить клиента и связанные записи?'))return;db.clients=db.clients.filter(c=>c.id!==id);db.programs=db.programs.filter(p=>p.clientId!==id);db.events=db.events.filter(e=>e.clientId!==id);db.payments=db.payments.filter(p=>p.clientId!==id);db.sessions=db.sessions.filter(s=>s.clientId!==id);save();closeModal();renderClients();renderHome()}
+function saveExercise(){let name=val('f_name');if(!name)return alert('Укажи название');db.exercises.push({id:uid(),name,muscle:val('f_muscle'),equipment:val('f_equipment'),custom:true});save();closeModal();renderBase()}
+function renderBase(){let q=(document.getElementById('exerciseSearch')?.value||'').toLowerCase(),f=document.getElementById('muscleFilter');if(f&&f.options.length===1)muscleMap.forEach(m=>f.add(new Option(m,m)));let muscle=f?.value||'';let a=db.exercises.filter(e=>(!muscle||e.muscle===muscle)&&[e.name,e.muscle,e.equipment].join(' ').toLowerCase().includes(q));document.getElementById('baseCount').textContent=`Найдено: ${a.length} из ${db.exercises.length}`;document.getElementById('baseList').innerHTML=a.map(e=>`<div class="item row between"><div><b>${esc(e.name)}</b><div class="tag">${esc(e.muscle)} · ${esc(e.equipment||'Не указано')}</div></div>${e.custom?`<button class="ghost" onclick="removeExercise('${e.id}')">✕</button>`:''}</div>`).join('')}
+function removeExercise(id){db.exercises=db.exercises.filter(e=>e.id!==id);save();renderBase()}
+function saveProgram(){let name=val('f_name');if(!name)return alert('Название обязательно');db.programs.push({id:uid(),name,clientId:val('f_client'),created:today(),days:[{id:uid(),name:'День A',exercises:[]}]});save();closeModal();renderPrograms()}
+function renderPrograms(){document.getElementById('programsList').innerHTML=db.programs.length?db.programs.map(p=>`<div class="card"><b>${esc(p.name)}</b><div class="tag">${esc(db.clients.find(c=>c.id===p.clientId)?.name||'Без клиента')} · ${p.days.length} дн.</div><div class="actions"><button onclick="openProgram('${p.id}')">Редактировать</button><button class="secondary" onclick="copyProgram('${p.id}')">Копировать</button><button class="danger" onclick="deleteProgram('${p.id}')">Удалить</button></div></div>`).join(''):'<div class="empty">Создай первую программу тренировок.</div>'}
+function deleteProgram(id){if(confirm('Удалить программу?')){db.programs=db.programs.filter(p=>p.id!==id);save();renderPrograms()}}
+function copyProgram(id){let p=db.programs.find(x=>x.id===id);let n=JSON.parse(JSON.stringify(p));n.id=uid();n.name+=' — копия';n.days.forEach(d=>{d.id=uid();d.exercises.forEach(e=>e.id=uid())});db.programs.push(n);save();renderPrograms()}
+function openProgram(id){let p=db.programs.find(x=>x.id===id);if(!p)return;document.getElementById('modalTitle').textContent=p.name;document.getElementById('modalBody').innerHTML=`<label>Название программы</label><input id="pname" value="${esc(p.name)}"><div class="section">Дни программы</div><div id="programDays">${p.days.map((d,i)=>dayHTML(p,d,i)).join('')}</div><div class="actions"><button class="secondary" onclick="addDay('${id}')">＋ День</button><button onclick="saveProgramName('${id}')">Сохранить название</button></div>`;document.getElementById('modal').classList.remove('hidden')}
+function dayHTML(p,d,i){return `<div class="card"><div class="row between"><input style="max-width:70%" id="dayname_${d.id}" value="${esc(d.name)}"><button class="secondary" onclick="addExerciseToDay('${p.id}','${d.id}')">＋ Упражнение</button></div>${d.exercises.map(e=>`<div class="exercise"><div class="topline"><b>${esc(e.name)}</b><button class="ghost" onclick="removeProgramExercise('${p.id}','${d.id}','${e.id}')">✕</button></div>${e.sets.map((s,j)=>`<div class="setrow"><span class="small muted">${j+1}</span><input type="number" placeholder="кг" value="${esc(s.weight)}" onchange="updateSet('${p.id}','${d.id}','${e.id}',${j},'weight',this.value)"><input type="number" placeholder="повт." value="${esc(s.reps)}" onchange="updateSet('${p.id}','${d.id}','${e.id}',${j},'reps',this.value)"><button class="ghost" onclick="removeSet('${p.id}','${d.id}','${e.id}',${j})">−</button></div>`).join('')}<div class="row between"><span class="tag">Отдых: ${e.rest||90} сек</span><button class="ghost" onclick="addSet('${p.id}','${d.id}','${e.id}')">＋ Подход</button></div></div>`).join('')||'<p class="muted small">Добавь упражнения в этот день.</p>'}</div>`}
+function refreshProgram(id){openProgram(id)}
+function addDay(id){let p=db.programs.find(x=>x.id===id);p.days.push({id:uid(),name:'День '+String.fromCharCode(65+p.days.length),exercises:[]});save();openProgram(id)}
+function addExerciseToDay(pid,did){let p=db.programs.find(x=>x.id===pid);let d=p.days.find(x=>x.id===did);let opts=db.exercises.map(e=>`<option value="${e.id}">${esc(e.name)} — ${esc(e.muscle)}</option>`).join('');document.getElementById('modalTitle').textContent='Добавить упражнение';document.getElementById('modalBody').innerHTML=`<label>Упражнение</label><select id="pickExercise">${opts}</select><div class="grid2"><div><label>Подходы</label><input id="pickSets" type="number" value="3"></div><div><label>Отдых, сек</label><input id="pickRest" type="number" value="90"></div></div><button onclick="confirmAddExercise('${pid}','${did}')">Добавить</button>`}
+function confirmAddExercise(pid,did){let ex=db.exercises.find(e=>e.id===val('pickExercise'));let p=db.programs.find(x=>x.id===pid),d=p.days.find(x=>x.id===did);let n=Math.max(1,Math.min(10,Number(val('pickSets'))||3));d.exercises.push({id:uid(),exerciseId:ex.id,name:ex.name,rest:Number(val('pickRest'))||90,sets:Array.from({length:n},()=>({weight:'',reps:''}))});save();openProgram(pid)}
+function addSet(pid,did,eid){let e=db.programs.find(p=>p.id===pid).days.find(d=>d.id===did).exercises.find(x=>x.id===eid);e.sets.push({weight:'',reps:''});save();openProgram(pid)}
+function removeSet(pid,did,eid,i){let e=db.programs.find(p=>p.id===pid).days.find(d=>d.id===did).exercises.find(x=>x.id===eid);e.sets.splice(i,1);save();openProgram(pid)}
+function updateSet(pid,did,eid,i,k,v){let e=db.programs.find(p=>p.id===pid).days.find(d=>d.id===did).exercises.find(x=>x.id===eid);e.sets[i][k]=v;save()}
+function removeProgramExercise(pid,did,eid){let d=db.programs.find(p=>p.id===pid).days.find(d=>d.id===did);d.exercises=d.exercises.filter(e=>e.id!==eid);save();openProgram(pid)}
+function saveProgramName(id){let p=db.programs.find(x=>x.id===id);p.name=val('pname');p.days.forEach(d=>{d.name=val('dayname_'+d.id)||d.name});save();openProgram(id)}
+function saveEvent(){if(!db.clients.some(c=>c.id===val('f_client')))return alert('Сначала добавь клиента');db.events.push({id:uid(),clientId:val('f_client'),date:val('f_date'),time:val('f_time'),duration:val('f_duration'),notes:val('f_notes'),done:false});save();closeModal();renderCalendar();renderHome()}
+function renderCalendar(){let date=document.getElementById('calendarDate');if(date&&!date.value)date.value=today();let day=date?.value||today();let a=db.events.filter(e=>e.date===day).sort((x,y)=>x.time.localeCompare(y.time));document.getElementById('calendarList').innerHTML=a.length?a.map(e=>`<div class="card"><div class="row between"><b>${esc(e.time)} · ${esc(db.clients.find(c=>c.id===e.clientId)?.name||'Клиент')}</b><span class="pill">${e.done?'Проведена':'Запланирована'}</span></div><div class="tag">${esc(e.duration||60)} мин · ${esc(e.notes||'')}</div><div class="actions"><button onclick="completeEvent('${e.id}')">${e.done?'Отменить отметку':'Отметить проведённой'}</button><button class="danger" onclick="deleteEvent('${e.id}')">Удалить</button></div></div>`).join(''):'<div class="empty">На эту дату записей нет.</div>'}
+function completeEvent(id){let e=db.events.find(x=>x.id===id);e.done=!e.done;save();renderCalendar()}
+function deleteEvent(id){db.events=db.events.filter(e=>e.id!==id);save();renderCalendar()}
+function savePayment(){let clientId=val('f_client');if(!clientId)return alert('Сначала добавь клиента');db.payments.push({id:uid(),clientId,amount:Number(val('f_amount'))||0,count:Number(val('f_count'))||0,date:val('f_date'),notes:val('f_notes')});save();closeModal();renderFinance();renderHome()}
+function clientBalance(id){let paid=db.payments.filter(p=>p.clientId===id).reduce((s,p)=>s+Number(p.count||0),0);let done=db.sessions.filter(s=>s.clientId===id).length;return paid-done}
+function renderFinance(){let month=today().slice(0,7),p=db.payments.filter(x=>x.date?.startsWith(month)),sum=p.reduce((s,x)=>s+Number(x.amount||0),0);document.getElementById('financeMetrics').innerHTML=`<div class="metric"><strong>${sum.toLocaleString('ru-RU')} ₽</strong><span class="small muted">Доход за месяц</span></div><div class="metric"><strong>${p.length}</strong><span class="small muted">Платежей</span></div>`;document.getElementById('paymentsList').innerHTML=db.payments.slice().reverse().map(x=>`<div class="item row between"><div><b>${esc(db.clients.find(c=>c.id===x.clientId)?.name||'Клиент')}</b><div class="tag">${x.date} · ${x.count} тренировок</div></div><b>${Number(x.amount).toLocaleString('ru-RU')} ₽</b></div>`).join('')||'<div class="empty">Оплат пока нет.</div>'}
+function renderStats(){let done=db.sessions.length,month=today().slice(0,7),income=db.payments.filter(p=>p.date?.startsWith(month)).reduce((s,p)=>s+Number(p.amount||0),0);document.getElementById('statsMetrics').innerHTML=`<div class="metric"><strong>${db.clients.length}</strong><span class="small muted">Клиентов</span></div><div class="metric"><strong>${done}</strong><span class="small muted">Тренировок записано</span></div><div class="metric"><strong>${income.toLocaleString('ru-RU')} ₽</strong><span class="small muted">Доход за месяц</span></div><div class="metric"><strong>${db.events.filter(e=>!e.done&&e.date>=today()).length}</strong><span class="small muted">Предстоящих занятий</span></div>`;document.getElementById('statsClients').innerHTML=db.clients.map(c=>`<div class="item row between"><span>${esc(c.name)}</span><span class="pill">${clientBalance(c)} тренировок</span></div>`).join('')||'<p class="muted">Нет данных</p>';document.getElementById('statsSessions').innerHTML=db.sessions.slice().reverse().slice(0,20).map(s=>`<div class="item">${s.date} · ${esc(db.clients.find(c=>c.id===s.clientId)?.name||'Клиент')} · ${esc(s.programName||'Тренировка')}</div>`).join('')||'<p class="muted">Пока нет завершённых тренировок</p>'}
+function renderProfile(){let p=db.profile;['Name','Club','Phone','About'].forEach(k=>{let el=document.getElementById('profile'+k);if(el)el.value=p[k.toLowerCase()]||''})}
+function saveProfile(){db.profile={name:val('profileName'),club:val('profileClub'),phone:val('profilePhone'),about:val('profileAbout')};save();alert('Профиль сохранён')}
+function renderHome(){let month=today().slice(0,7),income=db.payments.filter(p=>p.date?.startsWith(month)).reduce((s,p)=>s+Number(p.amount||0),0);document.getElementById('homeMetrics').innerHTML=`<div class="metric"><strong>${db.clients.length}</strong><span class="small muted">Клиентов</span></div><div class="metric"><strong>${income.toLocaleString('ru-RU')} ₽</strong><span class="small muted">Доход за месяц</span></div><div class="metric"><strong>${db.events.filter(e=>e.date===today()&&!e.done).length}</strong><span class="small muted">Занятий сегодня</span></div><div class="metric"><strong>${db.sessions.length}</strong><span class="small muted">Тренировок всего</span></div>`;let ev=db.events.filter(e=>e.date>=today()&&!e.done).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).slice(0,5);document.getElementById('homeEvents').innerHTML=ev.map(e=>`<div class="item">${e.date} ${e.time} · ${esc(db.clients.find(c=>c.id===e.clientId)?.name||'Клиент')}</div>`).join('')||'<p class="muted small">Нет запланированных занятий.</p>';document.getElementById('homeSessions').innerHTML=db.sessions.slice(-4).reverse().map(s=>`<div class="item">${s.date} · ${esc(db.clients.find(c=>c.id===s.clientId)?.name||'Клиент')} · ${esc(s.programName)}</div>`).join('')||'<p class="muted small">Здесь появятся завершённые тренировки.</p>'}
+function backup(){let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='coach-app-backup-'+today()+'.json';a.click();URL.revokeObjectURL(a.href)}
+function restoreBackup(ev){let f=ev.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!d||!Array.isArray(d.clients)||!Array.isArray(d.exercises))throw Error();db={...blank(),...d};save();alert('Копия восстановлена');location.reload()}catch(e){alert('Не удалось прочитать резервную копию')}};r.readAsText(f)}
+function resetData(){if(!confirm('Точно удалить все данные? Сначала скачай резервную копию.'))return;localStorage.removeItem(KEY);db=blank();save();location.reload()}
+document.getElementById('subtitle').textContent=db.profile.name||'Рабочее пространство тренера';
+const tg=window.Telegram?.WebApp;if(tg){tg.ready();tg.expand()}
+go('home');
+</script>
+</body></html>
